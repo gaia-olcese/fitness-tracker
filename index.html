@@ -567,6 +567,8 @@
     }
 
     .weekly-streak-marker {
+      display: block;
+      overflow: hidden;
       width: 28px;
       height: 28px;
       border: 2px solid var(--border);
@@ -4017,19 +4019,29 @@
       return date ? date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
     }
 
-    function activityPieBackground(colors) {
-      if (colors.length < 2) return colors[0] || 'transparent';
-      const sliceSize = 360 / colors.length;
-      const gapSize = Math.min(7, sliceSize * 0.12);
-      const stops = [`#FFFFFF 0deg ${gapSize / 2}deg`];
+    function createActivityPieSvg(colors) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 100 100');
+      svg.setAttribute('width', '100%');
+      svg.setAttribute('height', '100%');
+      svg.setAttribute('aria-hidden', 'true');
       colors.forEach((color, index) => {
-        const start = index * sliceSize + gapSize / 2;
-        const end = (index + 1) * sliceSize - gapSize / 2;
-        const gapEnd = index === colors.length - 1 ? 360 : (index + 1) * sliceSize + gapSize / 2;
-        stops.push(`${color} ${start}deg ${end}deg`);
-        stops.push(`#FFFFFF ${end}deg ${gapEnd}deg`);
+        const startAngle = (index / colors.length) * 360 - 90;
+        const endAngle = ((index + 1) / colors.length) * 360 - 90;
+        const startX = 50 + 50 * Math.cos(startAngle * Math.PI / 180);
+        const startY = 50 + 50 * Math.sin(startAngle * Math.PI / 180);
+        const endX = 50 + 50 * Math.cos(endAngle * Math.PI / 180);
+        const endY = 50 + 50 * Math.sin(endAngle * Math.PI / 180);
+        const largeArc = endAngle - startAngle > 180 ? 1 : 0;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M 50 50 L ${startX} ${startY} A 50 50 0 ${largeArc} 1 ${endX} ${endY} Z`);
+        path.setAttribute('fill', color);
+        path.setAttribute('stroke', '#FFFFFF');
+        path.setAttribute('stroke-width', '4');
+        path.setAttribute('stroke-linejoin', 'round');
+        svg.append(path);
       });
-      return `conic-gradient(${stops.join(', ')})`;
+      return svg;
     }
 
     function renderWeeklyStreak() {
@@ -4064,8 +4076,8 @@
         const marker = document.createElement('span');
         marker.className = `weekly-streak-marker${segments.length > 1 ? ' segmented' : strength ? ' strength' : other ? ' activity' : ''}`;
         if (segments.length > 1) {
-          marker.style.background = activityPieBackground(segments);
           marker.style.borderColor = 'transparent';
+          marker.append(createActivityPieSvg(segments));
         }
         const description = [strength ? 'strength workout' : '', other ? `${otherCount} other activit${otherCount === 1 ? 'y' : 'ies'}` : ''].filter(Boolean).join(' and ');
         marker.setAttribute('aria-label', `${label}: ${description || 'no activity'}`);
@@ -4201,9 +4213,9 @@
             dot.style.background = '#FFB07A';
           } else {
             const sliceColors = ['#FFB07A', '#E98D55', '#F7C7A5'];
-            dot.style.background = activityPieBackground(
+            dot.append(createActivityPieSvg(
               Array.from({ length: activityCount }, (_, slice) => sliceColors[slice % sliceColors.length])
-            );
+            ));
           }
           dots.append(dot);
         }
