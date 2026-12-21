@@ -4230,16 +4230,8 @@
       const heading = document.createElement('h3');
       heading.textContent = selectedDate.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
       const entries = [];
-      const strengthByExercise = new Map();
-      state.workouts.filter(workout => workout.date === activityCalendarSelectedDate).forEach(workout => {
-        const name = workout.exercise || 'Strength workout';
-        strengthByExercise.set(name, (strengthByExercise.get(name) || 0) + 1);
-      });
-      if (strengthByExercise.size) {
-        const exercises = Array.from(strengthByExercise, ([exercise, sets]) =>
-          `${exercise} (${sets} set${sets === 1 ? '' : 's'})`
-        );
-        entries.push(`Strength training · ${exercises.join(', ')}`);
+      if (state.workouts.some(workout => workout.date === activityCalendarSelectedDate)) {
+        entries.push('Strength training');
       }
       activityCalendarLogs
         .filter(item => activityDateKey(item.logged_at) === activityCalendarSelectedDate)
