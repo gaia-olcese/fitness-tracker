@@ -73,9 +73,10 @@
     }
 
     .brand-logo {
-      width: 34px;
-      height: 34px;
+      width: 40px;
+      height: 40px;
       object-fit: contain;
+      clip-path: circle(50%);
       flex: none;
     }
 
@@ -398,6 +399,12 @@
       padding-bottom: 14px;
     }
 
+    .weekly-streak-heading-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .weekly-streak-heading,
     .weekly-streak-legend,
     .activity-entry,
@@ -424,6 +431,125 @@
       grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: 4px;
       margin: 12px 0 8px;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+
+    .weekly-streak-days:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 4px;
+    }
+
+    .activity-month-card {
+      max-width: 430px;
+      text-align: left;
+    }
+
+    .activity-month-header,
+    .activity-month-navigation {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .activity-month-header h2 {
+      margin: 0;
+    }
+
+    .activity-month-navigation {
+      margin: 14px 0 10px;
+    }
+
+    .activity-month-navigation strong {
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .activity-month-weekdays,
+    .activity-month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .activity-month-weekdays {
+      margin-bottom: 5px;
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .activity-calendar-day {
+      display: flex;
+      min-width: 0;
+      aspect-ratio: 1 / 1;
+      padding: 3px 1px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .activity-calendar-day.today {
+      border-color: var(--primary);
+      font-weight: 700;
+    }
+
+    .activity-calendar-day.selected {
+      background: rgba(126, 71, 217, 0.12);
+      border-color: var(--primary);
+    }
+
+    .activity-calendar-dots {
+      display: flex;
+      min-height: 5px;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .activity-calendar-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex: none;
+    }
+
+    .activity-calendar-dot.strength { background: #7E47D9; }
+    .activity-calendar-dot.activity { background: #FFB07A; }
+
+    .activity-calendar-details {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--bg);
+    }
+
+    .activity-calendar-details h3 {
+      margin: 0 0 6px;
+      font-size: 0.88rem;
+    }
+
+    .activity-calendar-details ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+
+    .activity-calendar-details li + li { margin-top: 4px; }
+
+    .activity-calendar-details p {
+      margin: 0;
+      font-size: 0.8rem;
     }
 
     .weekly-streak-day {
@@ -1750,6 +1876,29 @@
     </div>
   </div>
 
+  <div id="activityMonthModal" class="modal-overlay" style="display:none;" onclick="if(event.target===this) closeActivityMonthView()">
+    <div class="login-card activity-month-card" role="dialog" aria-modal="true" aria-labelledby="activityMonthDialogTitle" onclick="event.stopPropagation()">
+      <div class="activity-month-header">
+        <h2 id="activityMonthDialogTitle">Activity calendar</h2>
+        <button type="button" class="delete-btn" onclick="closeActivityMonthView()" aria-label="Close activity calendar">×</button>
+      </div>
+      <div class="activity-month-navigation">
+        <button type="button" id="activityMonthPrevious" class="btn-small" onclick="changeActivityCalendarMonth(-1)" aria-label="Previous month">‹</button>
+        <strong id="activityMonthTitle"></strong>
+        <button type="button" id="activityMonthNext" class="btn-small" onclick="changeActivityCalendarMonth(1)" aria-label="Next month">›</button>
+      </div>
+      <div class="activity-month-weekdays" aria-hidden="true">
+        <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+      </div>
+      <div id="activityMonthGrid" class="activity-month-grid" role="group" aria-label="Monthly activity"></div>
+      <div class="weekly-streak-legend" aria-label="Activity legend" style="margin-top:10px;">
+        <span><i class="weekly-legend-dot" aria-hidden="true"></i> Strength</span>
+        <span><i class="weekly-legend-dot activity" aria-hidden="true"></i> Other activity</span>
+      </div>
+      <div id="activityMonthDetails" class="activity-calendar-details" aria-live="polite"></div>
+    </div>
+  </div>
+
   <div class="container">
 
     <!-- Workouts Tab -->
@@ -1757,9 +1906,12 @@
       <section class="card weekly-streak-card" aria-labelledby="weeklyStreakHeading">
         <div class="weekly-streak-heading">
           <h2 id="weeklyStreakHeading">Last 7 days</h2>
-          <span id="weeklyStreakCount" class="weekly-streak-count">0/7 active days</span>
+          <div class="weekly-streak-heading-actions">
+            <span id="weeklyStreakCount" class="weekly-streak-count">0/7 active days</span>
+            <button type="button" class="btn-small" onclick="openActivityMonthView()" aria-label="Open monthly activity calendar">Month</button>
+          </div>
         </div>
-        <div id="weeklyStreakDays" class="weekly-streak-days" aria-label="Activity over the last seven days"></div>
+        <div id="weeklyStreakDays" class="weekly-streak-days" role="button" tabindex="0" aria-label="Activity over the last seven days. Open monthly calendar" onclick="openActivityMonthView()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openActivityMonthView();}"></div>
         <div class="weekly-streak-legend" aria-label="Activity legend">
           <span><i class="weekly-legend-dot" aria-hidden="true"></i> Strength</span>
           <span><i class="weekly-legend-dot activity" aria-hidden="true"></i> Other activity</span>
@@ -1888,22 +2040,22 @@
       </div>
 
       <div class="card">
-        <h2>Volume progression (kg)</h2>
-        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">
-          Total volume (Weight × Reps) per session. Tap legend items to toggle lines.
-        </p>
-        <div class="chart-wrapper">
-          <canvas id="volumeChart"></canvas>
-        </div>
-      </div>
-
-      <div class="card">
         <h2>Max weight progression (kg)</h2>
         <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">
           Heaviest single set weight lifted per session.
         </p>
         <div class="chart-wrapper">
           <canvas id="maxWeightChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Volume progression (kg)</h2>
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">
+          Total volume (Weight × Reps) per session. Tap legend items to toggle lines.
+        </p>
+        <div class="chart-wrapper">
+          <canvas id="volumeChart"></canvas>
         </div>
       </div>
 
@@ -2461,6 +2613,12 @@
     let activeClient = null;
     let activityTypes = [];
     let activityLogs = [];
+    let activityCalendarMonth = null;
+    let activityCalendarSelectedDate = '';
+    let activityCalendarLogs = [];
+    let activityCalendarRequestId = 0;
+    let activityCalendarLoading = false;
+    let activityCalendarLoadError = '';
     let selectedActivityTypeId = null;
     let activityDurationMins = 45;
     let activityIntensity = 'moderate';
@@ -2983,6 +3141,11 @@
       document.addEventListener('visibilitychange', syncWhenVisible);
       window.addEventListener('focus', syncWhenVisible);
       window.setInterval(syncWhenVisible, 60_000);
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && document.getElementById('activityMonthModal')?.style.display === 'flex') {
+          closeActivityMonthView();
+        }
+      });
       loadApiKeySetting();
       initializeNutritionDateControls();
       const keepAwakeToggle = document.getElementById('restTimerKeepAwake');
@@ -3794,6 +3957,7 @@
         status.textContent = 'Activity logged.';
         renderActivityHistory();
         renderWeeklyStreak();
+        refreshActivityCalendarIfOpen();
       } catch (error) { status.textContent = error.message; }
     }
 
@@ -3805,6 +3969,7 @@
         activityLogs = activityLogs.filter(item => Number(item.id) !== Number(id));
         renderActivityHistory();
         renderWeeklyStreak();
+        refreshActivityCalendarIfOpen();
       } catch (error) {
         document.getElementById('activityFormStatus').textContent = error.message;
       }
@@ -3881,6 +4046,193 @@
       }));
       const count = document.getElementById('weeklyStreakCount');
       if (count) count.textContent = `${activeCount}/7 active days`;
+      if (activityCalendarMonth && document.getElementById('activityMonthModal')?.style.display === 'flex') {
+        renderActivityCalendar();
+      }
+    }
+
+    function openActivityMonthView() {
+      const today = new Date();
+      activityCalendarMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+      activityCalendarSelectedDate = activityDateKey(today);
+      activityCalendarLogs = [];
+      renderActivityCalendar();
+      document.getElementById('activityMonthModal').style.display = 'flex';
+      document.getElementById('activityMonthPrevious').focus();
+      loadActivityCalendarMonth();
+    }
+
+    function closeActivityMonthView() {
+      document.getElementById('activityMonthModal').style.display = 'none';
+      document.getElementById('weeklyStreakDays')?.focus();
+    }
+
+    function changeActivityCalendarMonth(offset) {
+      if (!activityCalendarMonth) return;
+      const nextMonth = new Date(activityCalendarMonth.getFullYear(), activityCalendarMonth.getMonth() + offset, 1);
+      const today = new Date();
+      const currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+      if (nextMonth > currentMonth) return;
+      activityCalendarMonth = nextMonth;
+      activityCalendarSelectedDate = activityDateKey(nextMonth);
+      activityCalendarLogs = [];
+      renderActivityCalendar();
+      loadActivityCalendarMonth();
+    }
+
+    async function loadActivityCalendarMonth() {
+      if (!activityCalendarMonth || !currentUser || !currentPassword) return;
+      const requestId = ++activityCalendarRequestId;
+      const year = activityCalendarMonth.getFullYear();
+      const month = activityCalendarMonth.getMonth();
+      const from = activityDateKey(new Date(year, month, 1));
+      const to = activityDateKey(new Date(year, month + 1, 0));
+      activityCalendarLogs = [];
+      activityCalendarLoading = true;
+      activityCalendarLoadError = '';
+      renderActivityCalendarDetails();
+      try {
+        const query = new URLSearchParams({ from, to, limit: '1000' }).toString();
+        const response = await fetch(`${WORKER_URL}/api/activities${activityUserQuery(query)}`, activityRequestOptions());
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not load this month.');
+        if (requestId !== activityCalendarRequestId) return;
+        activityCalendarLogs = Array.isArray(data.activities) ? data.activities : [];
+      } catch (error) {
+        if (requestId !== activityCalendarRequestId) return;
+        activityCalendarLogs = [];
+        activityCalendarLoadError = error.message || 'Could not load this month.';
+      } finally {
+        if (requestId === activityCalendarRequestId) {
+          activityCalendarLoading = false;
+          renderActivityCalendar();
+        }
+      }
+    }
+
+    function refreshActivityCalendarIfOpen() {
+      if (activityCalendarMonth && document.getElementById('activityMonthModal')?.style.display === 'flex') {
+        loadActivityCalendarMonth();
+      }
+    }
+
+    function renderActivityCalendar() {
+      const grid = document.getElementById('activityMonthGrid');
+      const title = document.getElementById('activityMonthTitle');
+      if (!grid || !activityCalendarMonth) return;
+      const year = activityCalendarMonth.getFullYear();
+      const month = activityCalendarMonth.getMonth();
+      const today = new Date();
+      const currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+      if (title) title.textContent = activityCalendarMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      document.getElementById('activityMonthNext').disabled = activityCalendarMonth >= currentMonth;
+
+      const strengthDays = new Set(state.workouts.map(workout => workout.date).filter(Boolean));
+      const activityCounts = new Map();
+      activityCalendarLogs.forEach(item => {
+        const dateKey = activityDateKey(item.logged_at);
+        if (dateKey) activityCounts.set(dateKey, (activityCounts.get(dateKey) || 0) + 1);
+      });
+      const firstDayOffset = (new Date(year, month, 1).getDay() + 6) % 7;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const cells = [];
+      for (let index = 0; index < firstDayOffset; index++) {
+        const blank = document.createElement('span');
+        blank.setAttribute('aria-hidden', 'true');
+        cells.push(blank);
+      }
+      for (let dayNumber = 1; dayNumber <= daysInMonth; dayNumber++) {
+        const date = new Date(year, month, dayNumber);
+        const dateKey = activityDateKey(date);
+        const hasStrength = strengthDays.has(dateKey);
+        const activityCount = activityCounts.get(dateKey) || 0;
+        const hasActivity = activityCount > 0;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `activity-calendar-day${dateKey === activityDateKey(today) ? ' today' : ''}${dateKey === activityCalendarSelectedDate ? ' selected' : ''}`;
+        button.setAttribute('aria-pressed', String(dateKey === activityCalendarSelectedDate));
+        const labels = [hasStrength ? 'strength workout' : '', hasActivity ? `${activityCount} other activit${activityCount === 1 ? 'y' : 'ies'}` : ''].filter(Boolean);
+        button.setAttribute('aria-label', `${date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}${labels.length ? `, ${labels.join(' and ')}` : ', no activity'}`);
+        button.addEventListener('click', () => {
+          activityCalendarSelectedDate = dateKey;
+          renderActivityCalendar();
+        });
+        const number = document.createElement('span');
+        number.textContent = String(dayNumber);
+        const dots = document.createElement('span');
+        dots.className = 'activity-calendar-dots';
+        if (hasStrength) {
+          const dot = document.createElement('i'); dot.className = 'activity-calendar-dot strength'; dot.setAttribute('aria-hidden', 'true'); dots.append(dot);
+        }
+        if (hasActivity) {
+          const dot = document.createElement('i');
+          dot.className = 'activity-calendar-dot activity';
+          dot.setAttribute('aria-hidden', 'true');
+          dot.title = `${activityCount} other activit${activityCount === 1 ? 'y' : 'ies'}`;
+          if (activityCount === 1) {
+            dot.style.background = '#FFB07A';
+          } else {
+            const sliceColors = ['#FFB07A', '#E98D55', '#F7C7A5'];
+            const stops = Array.from({ length: activityCount }, (_, slice) => {
+              const start = (slice / activityCount) * 100;
+              const end = ((slice + 1) / activityCount) * 100;
+              const color = sliceColors[slice % sliceColors.length];
+              return `${color} ${start}% ${end}%`;
+            });
+            dot.style.background = `conic-gradient(${stops.join(', ')})`;
+          }
+          dots.append(dot);
+        }
+        button.append(number, dots);
+        cells.push(button);
+      }
+      grid.replaceChildren(...cells);
+      renderActivityCalendarDetails();
+    }
+
+    function renderActivityCalendarDetails() {
+      const root = document.getElementById('activityMonthDetails');
+      if (!root || !activityCalendarSelectedDate) return;
+      const selectedDate = new Date(`${activityCalendarSelectedDate}T12:00:00`);
+      const heading = document.createElement('h3');
+      heading.textContent = selectedDate.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+      const entries = [];
+      const strengthByExercise = new Map();
+      state.workouts.filter(workout => workout.date === activityCalendarSelectedDate).forEach(workout => {
+        const name = workout.exercise || 'Strength workout';
+        strengthByExercise.set(name, (strengthByExercise.get(name) || 0) + 1);
+      });
+      strengthByExercise.forEach((sets, exercise) => entries.push(`${exercise} · ${sets} set${sets === 1 ? '' : 's'}`));
+      activityCalendarLogs
+        .filter(item => activityDateKey(item.logged_at) === activityCalendarSelectedDate)
+        .forEach(item => entries.push(`${item.activity_name}${item.duration_mins ? ` · ${item.duration_mins} min` : ''}`));
+
+      root.replaceChildren(heading);
+      if (activityCalendarLoading) {
+        const loading = document.createElement('p');
+        loading.textContent = 'Loading this month…';
+        root.append(loading);
+        return;
+      }
+      if (activityCalendarLoadError) {
+        const error = document.createElement('p');
+        error.textContent = activityCalendarLoadError;
+        root.append(error);
+        return;
+      }
+      if (!entries.length) {
+        const empty = document.createElement('p');
+        empty.textContent = 'No activity logged on this day.';
+        root.append(empty);
+        return;
+      }
+      const list = document.createElement('ul');
+      entries.forEach(entry => {
+        const item = document.createElement('li');
+        item.textContent = entry;
+        list.append(item);
+      });
+      root.append(list);
     }
 
     function switchWorkoutSubview(view) {
@@ -5416,6 +5768,12 @@
       const ex = state.routines[activeRoutineDay][index];
       const name = prompt("Edit exercise name:", ex.name);
       if (!name) return;
+      const previousName = ex.name;
+      const updatedName = name.trim();
+      if (!updatedName) {
+        alert("Enter an exercise name.");
+        return;
+      }
       const targetReps = prompt("Edit target rep range:", ex.targetReps) || ex.targetReps;
       const sets = parseInt(prompt("Edit working sets:", ex.workingSets)) || ex.workingSets;
       const rest = promptRestDuration("Rest time between sets (seconds):", getExerciseRest(ex));
@@ -5424,11 +5782,19 @@
         .replace(/\s*[•·]\s*Rest:\s*\d+\s*s?$/i, "");
       const desc = prompt("Edit exercise description / target notes:", currentDesc) || currentDesc;
 
-      ex.name = name.trim();
+      ex.name = updatedName;
       ex.targetReps = targetReps;
       ex.workingSets = sets;
       ex.rest = rest;
       ex.desc = desc.trim();
+      if (updatedName !== previousName) {
+        state.workouts.forEach(workout => {
+          if (workout.exercise === previousName) {
+            workout.exercise = updatedName;
+            queueCloudRecordChange('workout', workout.id, 'update');
+          }
+        });
+      }
       saveLocalState();
     }
 
@@ -6411,25 +6777,45 @@
 
     function playRestTimerAlert() {
       try {
-        if (navigator.vibrate) navigator.vibrate([180, 100, 180, 100, 350]);
+        if (navigator.vibrate) navigator.vibrate([250, 120, 250, 120, 500]);
       } catch (error) {
         console.info('Rest timer vibration is unavailable:', error);
       }
+      if (!restTimerAudioContext) return;
+      if (restTimerAudioContext.state === 'suspended') {
+        restTimerAudioContext.resume().then(() => {
+          if (restTimerAudioContext.state === 'running') playRestTimerTone();
+        }).catch(() => {});
+        return;
+      }
+      playRestTimerTone();
+    }
+
+    function playRestTimerTone() {
       if (!restTimerAudioContext || restTimerAudioContext.state !== 'running') return;
       try {
         const oscillator = restTimerAudioContext.createOscillator();
         const gain = restTimerAudioContext.createGain();
         const now = restTimerAudioContext.currentTime;
+        const notes = [
+          { offset: 0, frequency: 880 },
+          { offset: 0.36, frequency: 1174 },
+          { offset: 0.72, frequency: 880 }
+        ];
         oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(880, now);
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.16, now + 0.025);
-        gain.gain.setValueAtTime(0.16, now + 0.24);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+        for (const note of notes) {
+          const startsAt = now + note.offset;
+          oscillator.frequency.setValueAtTime(note.frequency, startsAt);
+          gain.gain.setValueAtTime(0.0001, startsAt);
+          gain.gain.exponentialRampToValueAtTime(0.25, startsAt + 0.025);
+          gain.gain.setValueAtTime(0.25, startsAt + 0.22);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startsAt + 0.29);
+        }
         oscillator.connect(gain);
         gain.connect(restTimerAudioContext.destination);
         oscillator.start(now);
-        oscillator.stop(now + 0.51);
+        oscillator.stop(now + 1.05);
       } catch (error) {
         console.info('Rest timer sound could not be played:', error);
       }
@@ -6444,7 +6830,8 @@
           icon: './gemini-icon-192-v2.png',
           tag: 'fitlog-rest-timer',
           renotify: true,
-          vibrate: [180, 100, 180, 100, 350]
+          silent: false,
+          vibrate: [250, 120, 250, 120, 500]
         });
       } catch (error) {
         console.warn('Could not show the rest timer notification:', error);
