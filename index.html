@@ -4044,6 +4044,11 @@
       return svg;
     }
 
+    function otherActivitySliceColor(index) {
+      const colors = ['#FFB07A', '#F23847', '#E98D55', '#F7C7A5'];
+      return colors[index % colors.length];
+    }
+
     function renderWeeklyStreak() {
       const root = document.getElementById('weeklyStreakDays');
       if (!root) return;
@@ -4069,9 +4074,8 @@
         const cell = document.createElement('div'); cell.className = `weekly-streak-day${key === activityDateKey(today) ? ' today' : ''}`;
         const segments = [];
         if (strength) segments.push('#7E47D9');
-        const activitySliceColors = ['#FFB07A', '#E98D55', '#F7C7A5'];
         for (let activityIndex = 0; activityIndex < otherCount; activityIndex++) {
-          segments.push(activitySliceColors[activityIndex % activitySliceColors.length]);
+          segments.push(otherActivitySliceColor(activityIndex));
         }
         const marker = document.createElement('span');
         marker.className = `weekly-streak-marker${segments.length > 1 ? ' segmented' : strength ? ' strength' : other ? ' activity' : ''}`;
@@ -4123,16 +4127,12 @@
     async function loadActivityCalendarMonth() {
       if (!activityCalendarMonth || !currentUser || !currentPassword) return;
       const requestId = ++activityCalendarRequestId;
-      const year = activityCalendarMonth.getFullYear();
-      const month = activityCalendarMonth.getMonth();
-      const from = activityDateKey(new Date(year, month, 1));
-      const to = activityDateKey(new Date(year, month + 1, 0));
       activityCalendarLogs = [];
       activityCalendarLoading = true;
       activityCalendarLoadError = '';
       renderActivityCalendarDetails();
       try {
-        const query = new URLSearchParams({ from, to, limit: '1000' }).toString();
+        const query = new URLSearchParams({ limit: '200' }).toString();
         const response = await fetch(`${WORKER_URL}/api/activities${activityUserQuery(query)}`, activityRequestOptions());
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Could not load this month.');
@@ -4168,10 +4168,12 @@
       document.getElementById('activityMonthNext').disabled = activityCalendarMonth >= currentMonth;
 
       const strengthDays = new Set(state.workouts.map(workout => workout.date).filter(Boolean));
-      const activityCounts = new Map();
+      const activitiesByDate = new Map();
       activityCalendarLogs.forEach(item => {
         const dateKey = activityDateKey(item.logged_at);
-        if (dateKey) activityCounts.set(dateKey, (activityCounts.get(dateKey) || 0) + 1);
+        if (!dateKey) return;
+        if (!activitiesByDate.has(dateKey)) activitiesByDate.set(dateKey, []);
+        activitiesByDate.get(dateKey).push(item);
       });
       const firstDayOffset = (new Date(year, month, 1).getDay() + 6) % 7;
       const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -4185,13 +4187,14 @@
         const date = new Date(year, month, dayNumber);
         const dateKey = activityDateKey(date);
         const hasStrength = strengthDays.has(dateKey);
-        const activityCount = activityCounts.get(dateKey) || 0;
+        const dayActivities = activitiesByDate.get(dateKey) || [];
+        const activityCount = dayActivities.length;
         const hasActivity = activityCount > 0;
         const button = document.createElement('button');
         button.type = 'button';
         button.className = `activity-calendar-day${dateKey === activityDateKey(today) ? ' today' : ''}${dateKey === activityCalendarSelectedDate ? ' selected' : ''}`;
         button.setAttribute('aria-pressed', String(dateKey === activityCalendarSelectedDate));
-        const labels = [hasStrength ? 'strength workout' : '', hasActivity ? `${activityCount} other activit${activityCount === 1 ? 'y' : 'ies'}` : ''].filter(Boolean);
+        const labels = [hasStrength ? 'strength training' : '', hasActivity ? `${activityCount} other activit${activityCount === 1 ? 'y' : 'ies'}` : ''].filter(Boolean);
         button.setAttribute('aria-label', `${date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}${labels.length ? `, ${labels.join(' and ')}` : ', no activity'}`);
         button.addEventListener('click', () => {
           activityCalendarSelectedDate = dateKey;
@@ -4201,22 +4204,16 @@
         number.textContent = String(dayNumber);
         const dots = document.createElement('span');
         dots.className = 'activity-calendar-dots';
-        if (hasStrength) {
-          const dot = document.createElement('i'); dot.className = 'activity-calendar-dot strength'; dot.setAttribute('aria-hidden', 'true'); dots.append(dot);
-        }
-        if (hasActivity) {
+        if (hasStrength || hasActivity) {
+          const markerColors = [];
+          if (hasStrength) markerColors.push('#7E47D9');
+          dayActivities.forEach((_, activityIndex) => markerColors.push(otherActivitySliceColor(activityIndex)));
           const dot = document.createElement('i');
-          dot.className = 'activity-calendar-dot activity';
+          dot.className = 'activity-calendar-dot';
           dot.setAttribute('aria-hidden', 'true');
-          dot.title = `${activityCount} other activit${activityCount === 1 ? 'y' : 'ies'}`;
-          if (activityCount === 1) {
-            dot.style.background = '#FFB07A';
-          } else {
-            const sliceColors = ['#FFB07A', '#E98D55', '#F7C7A5'];
-            dot.append(createActivityPieSvg(
-              Array.from({ length: activityCount }, (_, slice) => sliceColors[slice % sliceColors.length])
-            ));
-          }
+          dot.title = `${hasStrength ? 'Strength training' : ''}${hasStrength && hasActivity ? ' and ' : ''}${hasActivity ? `${activityCount} other activit${activityCount === 1 ? 'y' : 'ies'}` : ''}`;
+          if (markerColors.length === 1) dot.style.background = markerColors[0];
+          else dot.append(createActivityPieSvg(markerColors));
           dots.append(dot);
         }
         button.append(number, dots);
@@ -4238,7 +4235,12 @@
         const name = workout.exercise || 'Strength workout';
         strengthByExercise.set(name, (strengthByExercise.get(name) || 0) + 1);
       });
-      strengthByExercise.forEach((sets, exercise) => entries.push(`${exercise} · ${sets} set${sets === 1 ? '' : 's'}`));
+      if (strengthByExercise.size) {
+        const exercises = Array.from(strengthByExercise, ([exercise, sets]) =>
+          `${exercise} (${sets} set${sets === 1 ? '' : 's'})`
+        );
+        entries.push(`Strength training · ${exercises.join(', ')}`);
+      }
       activityCalendarLogs
         .filter(item => activityDateKey(item.logged_at) === activityCalendarSelectedDate)
         .forEach(item => entries.push(`${item.activity_name}${item.duration_mins ? ` · ${item.duration_mins} min` : ''}`));
@@ -4252,8 +4254,14 @@
       }
       if (activityCalendarLoadError) {
         const error = document.createElement('p');
-        error.textContent = activityCalendarLoadError;
-        root.append(error);
+        error.textContent = 'Could not load this month’s activity.';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'btn-small';
+        retry.textContent = 'Try again';
+        retry.style.marginTop = '8px';
+        retry.addEventListener('click', loadActivityCalendarMonth);
+        root.append(error, retry);
         return;
       }
       if (!entries.length) {
