@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.json?v=logo-2" />
   <link rel="apple-touch-icon" href="./logo_2.png?v=logo-2" />
   <link rel="icon" type="image/png" sizes="512x512" href="./logo_2.png?v=logo-2" />
-  <title>FitLog</title>
+  <title>GetJacked</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://unpkg.com/lucide@latest" defer></script>
   <style>
@@ -257,6 +257,32 @@
     }
 
     @media (max-width: 520px) {
+      .brand-group {
+        gap: 6px;
+      }
+
+      .brand-logo {
+        width: 44px;
+        height: 44px;
+      }
+
+      header h1 {
+        font-size: 1rem;
+      }
+
+      .profile-pill {
+        gap: 4px;
+        max-width: 112px;
+        padding-right: 6px;
+      }
+
+      .profile-name {
+        overflow: hidden;
+        max-width: 48px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
       #syncBtn {
         display: inline-flex;
         align-items: center;
@@ -1839,7 +1865,7 @@
   <header>
     <div class="brand-group">
       <img class="brand-logo" src="./logo_2.png?v=logo-2" alt="" aria-hidden="true" />
-      <h1>Fit<span>Log</span></h1>
+      <h1>Get<span>Jacked</span></h1>
       <div class="profile-pill" onclick="openProfileModal()" title="Tap to edit profile">
         <div class="profile-avatar" id="headerAvatar">?</div>
         <span class="profile-name" id="headerUserName">Guest</span>
@@ -1866,7 +1892,7 @@
     </div>
     <div id="restTimerCountdown" class="rest-timer-countdown">00:00</div>
     <div class="rest-timer-controls">
-      <label class="rest-timer-option"><input id="restTimerKeepAwake" type="checkbox" aria-label="Keep the display awake while FitLog is visible" onchange="setRestTimerKeepAwake(this.checked)" /><span id="restTimerKeepAwakeLabel">Keep screen on</span></label>
+      <label class="rest-timer-option"><input id="restTimerKeepAwake" type="checkbox" aria-label="Keep the display awake while GetJacked is visible" onchange="setRestTimerKeepAwake(this.checked)" /><span id="restTimerKeepAwakeLabel">Keep screen on</span></label>
       <button id="restTimerNotificationButton" class="btn-small" type="button" onclick="enableRestTimerNotifications()">Enable alerts</button>
       <button class="btn-small" onclick="addRestTimerTime(15)">+15 sec</button>
       <button class="btn-small" onclick="restartRestTimer()">Restart</button>
@@ -2275,7 +2301,7 @@
             <i data-lucide="key" aria-hidden="true"></i> How to get a Gemini API key:
           </div>
           <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 10px; line-height: 1.3;">
-            FitLog can use a key from your own Google AI project to enable AI logging. Google account eligibility, quotas, and any charges depend on your project and Google's current terms. It is typically free for personal limited use.
+            GetJacked can use a key from your own Google AI project to enable AI logging. Google account eligibility, quotas, and any charges depend on your project and Google's current terms. It is typically free for personal limited use.
           </p>
           <ol style="margin-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--text);">
             <li>Open the <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600; text-decoration: none;">Google AI Studio API keys page ↗</a> and sign in.</li>
@@ -2287,7 +2313,7 @@
       </div>
 
       <div class="card" style="display: flex; flex-direction: column; height: 480px;">
-        <h2><i data-lucide="sparkles" aria-hidden="true"></i> FitLog AI logger</h2>
+        <h2><i data-lucide="sparkles" aria-hidden="true"></i> GetJacked AI logger</h2>
         <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 8px;">
           Chat or tap the mic to estimate meals, ask about or repeat recent meal logs, or discuss workouts. The AI can reference your 30 most recent logged meals. Review and confirm any proposed log before it is saved.
         </p>
@@ -3080,7 +3106,7 @@
     function randomizeProfileAvatar() {
       const randomBytes = new Uint8Array(16);
       crypto.getRandomValues(randomBytes);
-      const seed = `FitLog-${Array.from(randomBytes, byte => byte.toString(16).padStart(2, '0')).join('')}`;
+      const seed = `GetJacked-${Array.from(randomBytes, byte => byte.toString(16).padStart(2, '0')).join('')}`;
       pendingAvatarData = getProfileAvatarUrl(seed);
       updateProfilePreview();
     }
@@ -7065,7 +7091,7 @@
       const requestMealDate = selectedNutritionDate;
       const routinesStr = JSON.stringify(state.routines);
       const recentMealsStr = JSON.stringify(getAiMealHistoryContext());
-      const systemPrompt = `You are FitLog AI, a friendly and smart fitness & nutrition assistant. Today's date is ${todayStr}.
+      const systemPrompt = `You are GetJacked AI, a friendly and smart fitness & nutrition assistant. Today's date is ${todayStr}.
 The user's active workout routines are: ${routinesStr}.
 The user's 30 most recently logged meals are provided as reference data: ${recentMealsStr}.
 Your job is to help the user log their workouts and meals through conversation.
@@ -7441,13 +7467,13 @@ Your job is to help the user log their workouts and meals through conversation.
       pendingAiAction = null;
       preview.remove();
       const decision = error
-        ? `I confirmed the proposed log, but FitLog did not save it: ${error}`
-        : "I confirmed the proposed log, and FitLog saved it.";
+        ? `I confirmed the proposed log, but GetJacked did not save it: ${error}`
+        : "I confirmed the proposed log, and GetJacked saved it.";
       aiConversationHistory.push(
         { role: "user", parts: [{ text: decision }] },
         { role: "model", parts: [{ text: error || "The confirmed log was saved." }] }
       );
-      appendChatMessage(error || "Successfully logged. You can review or edit the entry in FitLog.", 'assistant', false, error ? null : 'check');
+      appendChatMessage(error || "Successfully logged. You can review or edit the entry in GetJacked.", 'assistant', false, error ? null : 'check');
     }
 
     function cancelPendingAiAction(showMessage = true) {
