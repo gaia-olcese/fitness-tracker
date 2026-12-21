@@ -516,8 +516,8 @@
     }
 
     .activity-calendar-dot {
-      width: 11px;
-      height: 11px;
+      width: 13px;
+      height: 13px;
       border-radius: 50%;
       flex: none;
       border: 1px solid #FFFFFF;
@@ -567,8 +567,8 @@
     }
 
     .weekly-streak-marker {
-      width: 22px;
-      height: 22px;
+      width: 28px;
+      height: 28px;
       border: 2px solid var(--border);
       border-radius: 50%;
       background: transparent;
@@ -4017,6 +4017,21 @@
       return date ? date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
     }
 
+    function activityPieBackground(colors) {
+      if (colors.length < 2) return colors[0] || 'transparent';
+      const sliceSize = 360 / colors.length;
+      const gapSize = Math.min(7, sliceSize * 0.12);
+      const stops = [`#FFFFFF 0deg ${gapSize / 2}deg`];
+      colors.forEach((color, index) => {
+        const start = index * sliceSize + gapSize / 2;
+        const end = (index + 1) * sliceSize - gapSize / 2;
+        const gapEnd = index === colors.length - 1 ? 360 : (index + 1) * sliceSize + gapSize / 2;
+        stops.push(`${color} ${start}deg ${end}deg`);
+        stops.push(`#FFFFFF ${end}deg ${gapEnd}deg`);
+      });
+      return `conic-gradient(${stops.join(', ')})`;
+    }
+
     function renderWeeklyStreak() {
       const root = document.getElementById('weeklyStreakDays');
       if (!root) return;
@@ -4049,12 +4064,7 @@
         const marker = document.createElement('span');
         marker.className = `weekly-streak-marker${segments.length > 1 ? ' segmented' : strength ? ' strength' : other ? ' activity' : ''}`;
         if (segments.length > 1) {
-          const stops = segments.map((color, index) => {
-            const start = (index / segments.length) * 100;
-            const end = ((index + 1) / segments.length) * 100;
-            return `${color} ${start}% ${end}%`;
-          });
-          marker.style.background = `conic-gradient(${stops.join(', ')})`;
+          marker.style.background = activityPieBackground(segments);
           marker.style.borderColor = 'transparent';
         }
         const description = [strength ? 'strength workout' : '', other ? `${otherCount} other activit${otherCount === 1 ? 'y' : 'ies'}` : ''].filter(Boolean).join(' and ');
@@ -4191,13 +4201,9 @@
             dot.style.background = '#FFB07A';
           } else {
             const sliceColors = ['#FFB07A', '#E98D55', '#F7C7A5'];
-            const stops = Array.from({ length: activityCount }, (_, slice) => {
-              const start = (slice / activityCount) * 100;
-              const end = ((slice + 1) / activityCount) * 100;
-              const color = sliceColors[slice % sliceColors.length];
-              return `${color} ${start}% ${end}%`;
-            });
-            dot.style.background = `conic-gradient(${stops.join(', ')})`;
+            dot.style.background = activityPieBackground(
+              Array.from({ length: activityCount }, (_, slice) => sliceColors[slice % sliceColors.length])
+            );
           }
           dots.append(dot);
         }
